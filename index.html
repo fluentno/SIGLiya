@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi Geografis (SIG)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        /* Reset dan variabel CSS */
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #1abc9c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --gray: #7f8c8d;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --map1-color: #3498db;
+            --map2-color: #e74c3c;
+            --map3-color: #2ecc71;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f9f9f9;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, #1a2530 100%);
+            color: white;
+            padding: 1.5rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .logo-icon {
+            font-size: 2.2rem;
+            color: var(--accent);
+        }
+        
+        .logo-text h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        .logo-text p {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        /* Navigation */
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 1.2rem;
+        }
+        
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        nav a:hover, nav a.active {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--accent);
+        }
+        
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(rgba(44, 62, 80, 0.9), rgba(44, 62, 80, 0.8)), url('https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1194&q=80');
+            background-size: cover;
+            background-position: center;
+            color: white;
+            padding: 4rem 0;
+            text-align: center;
+            border-radius: 0 0 20px 20px;
+            margin-bottom: 3rem;
+        }
+        
+        .hero h2 {
+            font-size: 2.5rem;
+            margin-bottom: 1.2rem;
+        }
+        
+        .hero p {
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto 2rem;
+            opacity: 0.9;
+        }
+        
+        /* Button Styles */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background-color: var(--accent);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background-color: #16a085;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #2980b9;
+        }
+        
+        /* Section Styles */
+        .section-title {
+            font-size: 1.8rem;
+            color: var(--primary);
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-title i {
+            color: var(--accent);
+        }
+        
+        /* Peta Grid */
+        .peta-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+        
+        .peta-kotak {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .peta-kotak.peta1 {
+            border-top: 5px solid var(--map1-color);
+        }
+        
+        .peta-kotak.peta2 {
+            border-top: 5px solid var(--map2-color);
+        }
+        
+        .peta-kotak.peta3 {
+            border-top: 5px solid var(--map3-color);
+        }
+        
+        .peta-header {
+            padding: 1.5rem 1.5rem 1rem;
+        }
+        
+        .peta-header h3 {
+            font-size: 1.4rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .peta1 .peta-header h3 i {
+            color: var(--map1-color);
+        }
+        
+        .peta2 .peta-header h3 i {
+            color: var(--map2-color);
+        }
+        
+        .peta3 .peta-header h3 i {
+            color: var(--map3-color);
+        }
+        
+        .peta-header p {
+            color: var(--gray);
+            font-size: 0.95rem;
+        }
+        
+        .form-container {
+            padding: 0 1.5rem 1.5rem;
+        }
+        
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--dark);
+            font-size: 0.95rem;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus {
+            border-color: var(--secondary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .map-small-container {
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            height: 300px;
+            margin: 1rem 1.5rem 1.5rem;
+            flex-grow: 1;
+        }
+        
+        #peta1, #peta2, #peta3 {
+            height: 100%;
+            width: 100%;
+        }
+        
+        /* Table Styles */
+        .tabel-data {
+            background-color: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .tabel-data::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, var(--warning), var(--danger));
+        }
+        
+        .table-responsive {
+            overflow-x: auto;
+            margin-top: 1.5rem;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .data-table thead {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .data-table th {
+            padding: 14px 18px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .data-table tbody tr {
+            border-bottom: 1px solid #eee;
+            transition: background-color 0.3s ease;
+        }
+        
+        .data-table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .data-table td {
+            padding: 14px 18px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .badge-city {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .badge-mountain {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .badge-river {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        /* Kontak Section */
+        .kontak-section {
+            background-color: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .kontak-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, var(--success), var(--accent));
+        }
+        
+        /* Footer */
+        footer {
+            background-color: var(--primary);
+            color: white;
+            padding: 2.5rem 0 1.5rem;
+            margin-top: 3rem;
+        }
+        
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .footer-column h3 {
+            font-size: 1.3rem;
+            margin-bottom: 1.2rem;
+            color: var(--accent);
+        }
+        
+        .social-links {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .social-links a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+        
+        .social-links a:hover {
+            background-color: var(--accent);
+            transform: translateY(-3px);
+        }
+        
+        .copyright {
+            text-align: center;
+            padding-top: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .peta-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 992px) {
+            .peta-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            nav ul {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .hero h2 {
+                font-size: 2rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .hero {
+                padding: 3rem 0;
+            }
+            
+            .hero h2 {
+                font-size: 1.8rem;
+            }
+            
+            .hero p {
+                font-size: 1rem;
+            }
+        }
+        
+        /* Animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.6s ease forwards;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-globe-americas"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>Sistem Informasi Geografis</h1>
+                    <p>Visualisasi & Analisis Data Spasial</p>
+                </div>
+            </div>
+            
+            <nav>
+                <ul>
+                    <li><a href="#beranda" class="active"><i class="fas fa-home"></i> Beranda</a></li>
+                    <li><a href="#latar-belakang"><i class="fas fa-info-circle"></i> Latar Belakang</a></li>
+                    <li><a href="#peta-perbandingan"><i class="fas fa-map"></i> Peta Perbandingan</a></li>
+                    <li><a href="#tabel-data"><i class="fas fa-table"></i> Tabel Data</a></li>
+                    <li><a href="#kontak"><i class="fas fa-envelope"></i> Kontak</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="beranda">
+        <div class="container">
+            <h2 class="fade-in">IMPLEMENTASI WEBGIS UNTUK ANALISIS SPASIAL KETERSEBARAN KANTOR POS DENGAN KORELASI JUMLAH PENDUDUK MENURUT KECAMATAN DI KABUPATEN TEGAL TAHUN 2024
+            </h2>
+            <p class="fade-in"></p>
+            <a href="#peta-perbandingan" class="btn fade-in">Lihat Peta Perbandingan <i class="fas fa-arrow-right"></i></a>
+        </div>
+    </section>
+
+    <!-- Latar Belakang Section -->
+    <section class="container fade-in" id="latar-belakang">
+        <div class="tabel-data">
+            <h2 class="section-title"><i class="fas fa-info-circle"></i> Latar Belakang</h2>
+            <p>Perkembangan teknologi web memungkinkan penyajian data spasial melalui Sistem Informasi Geografis (SIG) secara interaktif. WebGIS digunakan untuk menampilkan persebaran fasilitas pelayanan publik, khususnya kantor pos yang berperan penting dalam mendukung kebutuhan masyarakat. Namun, ketersediaan kantor pos belum selalu sebanding dengan jumlah penduduk di setiap wilayah. Oleh karena itu, sistem ini dikembangkan untuk menyajikan persebaran kantor pos dan jumlah penduduk di Kabupaten Tegal tahun 2024 menggunakan metode klasifikasi Equal Interval guna memberikan gambaran pemerataan pelayanan publik berbasis data spasial.</p>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+                <div class="form-group">
+
+                    <h2 class="section-title"><i class="fas fa-info-circle"></i>Tujuan Sistem</h2>
+            <p>Pengembangan sistem WebGIS ini adalah menyajikan informasi spasial mengenai persebaran kantor pos dan jumlah penduduk per kecamatan di Kabupaten Tegal tahun 2024 secara interaktif. Selain itu, sistem ini bertujuan membantu pengguna memahami perbandingan antara jumlah penduduk dan ketersediaan kantor pos, serta mendukung analisis deskriptif terhadap pemerataan fasilitas pelayanan publik melalui visualisasi peta yang informatif dan mudah diakses.</p>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+                <div class="form-group">
+                </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Peta Perbandingan Section -->
+    <section class="container fade-in" id="peta-perbandingan">
+        <h2 class="section-title"><i class="fas fa-map-marked-alt"></i> Peta Perbandingan </h2>
+        <p style="margin-bottom: 2rem;">Melalui peta perbandingan ini, terlihat adanya variasi antara jumlah penduduk dan ketersediaan kantor pos di tiap kecamatan.</p>
+
+            
+            <!-- Peta 1: Banyaknya Kecamatan di Kabupaten Tegal Tahun 2024 -->
+            <div class="peta-kotak peta3">
+                <div class="peta-header"> 
+                    <h3><i class="fas fa-tree"></i> Peta 1: Banyaknya Kecamatan di Kabupaten Tegal Tahun 2024</h3>
+                    <p></p>
+                </div>
+                </div>
+                <iframe src="peta keseluruhan/index.html" width="100%" height="550px" style="border: none;"></iframe>
+            </div>
+        </section>
+    </section>
+
+            <!-- Peta 2: Banyaknya Kantor Pos di Kecamatan Tegal Tahun 2024 -->
+            <div class="peta-kotak peta3">
+                <div class="peta-header">
+                    <h3><i class="fas fa-tree"></i> Peta 2: Banyaknya Kantor Pos di Kecamatan Tegal Tahun 2024</h3>
+                    <p></p>
+                </div>
+                </div>
+                <iframe src="Banyaknya Kantor pos/index.html" width="100%" height="550px" style="border: none;"></iframe>
+            </div>
+        </section>
+
+            <!-- Peta 3: Banyaknya Penduduk di Kecamatan Tegal Tahun 2024 -->
+            <div class="peta-kotak peta3">
+                <div class="peta-header">
+                    <h3><i class="fas fa-tree"></i> Peta 3: Banyaknya Penduduk di Kecamatan Tegal Tahun 2024</h3>
+                    <p></p>
+                </div>
+                </div>
+                <iframe src="Banyaknya Penduduk/index.html" width="100%" height="550px" style="border: none;"></iframe>
+            </div>
+        </section>
+
+    <!-- Tabel Data Section -->
+    <section class="container fade-in" id="tabel-data">
+        <div class="tabel-data">
+            <h2 class="section-title"><i class="fas fa-table"></i> Tabel Data Spasial</h2>
+            <p>Data spasial ini digunakan sebagai dasar analisis lanjutan. Klik tombol “Lihat di Peta” untuk menampilkan visualisasi data pada peta interaktif.</p>
+            
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Kecamatan</th>
+                            <th>Jumlah Desa/Kelurahan yang Memiliki Kantor Pos (Unit)</th>
+                            <th>Laki laki</th>
+                            <th>Perempuan</th>
+                            <th>Jumlah</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td><strong>Margasari</strong></td>
+                            <td>1</td>
+                            <td>61.564</td>
+                            <td>59.615</td>
+                            <td>121.19</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td><strong>Bumijawa</strong></td>
+                            <td>1</td>
+                            <td>56.470</td>
+                            <td>53.341</td>
+                            <td>109.811</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td><strong>Bojong</strong></td>
+                            <td>2</td>
+                            <td>43.139</td>
+                            <td>40.852</td>
+                            <td>83.991</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td><strong>Balapulang</strong></td>
+                            <td>2</td>
+                            <td>52.833</td>
+                            <td>50.838</td>
+                            <td>103.671</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td><strong>Pagerbarang</strong></td>
+                            <td>1</td>
+                            <td>34.260</td>
+                            <td>33.648</td>
+                            <td>67.908</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>6</td>
+                            <td><strong>Lebaksiu</strong></td>
+                            <td>1</td>
+                            <td>52.577</td>
+                            <td>51.820</td>
+                            <td>104.397</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>7</td>
+                            <td><strong>Jatinegara</strong></td>
+                            <td>4</td>
+                            <td>34.813</td>
+                            <td>33.221</td>
+                            <td>68.034</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>8</td>
+                            <td><strong>Kedungbanteng</strong></td>
+                            <td>1</td>
+                            <td>24.891</td>
+                            <td>24.356</td>
+                            <td>49.247</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>9</td>
+                            <td><strong>Pangkah</strong></td>
+                            <td>1</td>
+                            <td>62.891</td>
+                            <td>60.928</td>
+                            <td>123.819</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>10</td>
+                            <td><strong>Slawi</strong></td>
+                            <td>1</td>
+                            <td>42.135</td>
+                            <td>41.969</td>
+                            <td>84.104</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>11</td>
+                            <td><strong>Dukuhwaru</strong></td>
+                            <td>1</td>
+                            <td>37.548</td>
+                            <td>36.814</td>
+                            <td>74.362</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>12</td>
+                            <td><strong>Adiwerna</strong></td>
+                            <td>1</td>
+                            <td>73.080</td>
+                            <td>69.596</td>
+                            <td>142.676</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>13</td>
+                            <td><strong>Dukuhturi</strong></td>
+                            <td>3</td>
+                            <td>54.101</td>
+                            <td>51.526</td>
+                            <td>105.627</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>14</td>
+                            <td><strong>Talang</strong></td>
+                            <td>1</td>
+                            <td>57.863</td>
+                            <td>54.921</td>
+                            <td>112.784</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>15</td>
+                            <td><strong>Tarub</strong></td>
+                            <td>1</td>
+                            <td>47.843</td>
+                            <td>46.305</td>
+                            <td>94.148</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>16</td>
+                            <td><strong>Kramat</strong></td>
+                            <td>1</td>
+                            <td>62.095</td>
+                            <td>60.933</td>
+                            <td>123.028</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>17</td>
+                            <td><strong>Suradadi</strong></td>
+                            <td>1</td>
+                            <td>51.931</td>
+                            <td>50.172</td>
+                            <td>102.103</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>18</td>
+                            <td><strong>Warureja</strong></td>
+                            <td>1</td>
+                            <td>38.011</td>
+                            <td>36.378</td>
+                            <td>74.389</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td></td>
+                            <td><strong>Total</strong></td>
+                            <td>25</td>
+                            <td>888.045</td>
+                            <td>857.233</td>
+                            <td>1.745.278</td>
+                            <td>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                </div>
+                <div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Kontak Section -->
+    <section class="container fade-in" id="kontak">
+        <div class="kontak-section">
+            <h2 class="section-title"><i class="fas fa-envelope"></i> Hubungi Kami</h2>
+            <p>Untuk informasi lebih lanjut, pertanyaan, atau masukan mengenai sistem ini, silakan hubungi kami.</p>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-top: 1.5rem;">
+                <div>
+                    <form id="formKontak">
+                        <div class="form-group">
+                            <label class="form-label" for="nama">Nama Lengkap</label>
+                            <input type="text" id="nama" class="form-control" placeholder="Masukkan nama lengkap" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="email">Alamat Email</label>
+                            <input type="email" id="email" class="form-control" placeholder="Masukkan alamat email" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="subjek">Subjek Pesan</label>
+                            <input type="text" id="subjek" class="form-control" placeholder="Masukkan subjek pesan" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="pesan">Isi Pesan</label>
+                            <textarea id="pesan" class="form-control" rows="5" placeholder="Tulis pesan Anda di sini" required></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn" style="width: 100%;">
+                            <i class="fas fa-paper-plane"></i> Kirim Pesan
+                        </button>
+                    </form>
+                </div>
+                
+                <div>
+                    <h3 style="margin-bottom: 1.5rem; color: var(--primary);">Informasi Kontak</h3>
+                    
+                    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <div style="font-size: 1.8rem; color: var(--accent);">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <div>
+                                <h4 style="margin-bottom: 5px;">Alamat </h4>
+                                <p>Jl. Sidodadi Barat No. 173, Semarang Timur</p>
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <div style="font-size: 1.8rem;
